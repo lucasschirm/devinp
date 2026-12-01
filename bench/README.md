@@ -21,6 +21,22 @@ override needs an explicit config + a token budget); the zero-quota
 pre-flight (auth → daemon → image → disk ≥ 2 × largest image, before
 every batch and every instance → `preflight_failed`)) + unit tests
 against fixtures + stub-failure legs (zero quota, CI).
+**WP3c (issue #16) complete** — `runner.py` (post-eval
+image/container pruning, PLAN §7: after each *done-for-good*
+instance — the never-re-run class — the runner removes the
+instance's non-running (exited/created/dead) containers (the agent's
++ the eval's) then `docker rmi`s the instance-specific image,
+retaining the shared base/env layers; a missing image is a clean
+no-op; a blocked prune is retried once (the single bounded retry);
+each final outcome is reported via the optional `prune_recorded`
+reporter hook, a *failed* prune persisted as a supplemental
+checkpoint line (the "which images leaked and why" record that
+survives a crash / a resume); best-effort — a docker operational
+failure is recorded, the pre-flight disk leg (sized 2 × the largest
+expected image) is the safety net; a raising pruner is a contract
+bug → fatal) + unit tests against a stateful docker fixture (zero
+quota,
+CI).
 
 **WP4 (issue #17) complete** — `evaluate.py` (the thin delegate to the
 official `swebench.harness.run_evaluation`: standard predictions file,
@@ -103,10 +119,10 @@ are listed unanswered in `notes/wp6c-preflight.md`.
 | `scripts/archive_run.py` | **WP6c** (issue #44 B4) — make a window's artifacts durable: an append-only, content-addressed bundle under `<dest>/<run_id>/windows/<UTC>/` with a `MANIFEST.tsv`, the copy verified byte-for-byte before success is reported, and `--verify --bundle …` to re-prove any past window. The answer to the Pilot B artifact loss (issue #22) |
 | `acp_client.py` | **WP1** — NDJSON JSON-RPC 2.0 client core (pure stdlib) |
 | `mock_devin.py` | **WP2** — `mock_devin` test double: a fake `devin` binary (canned ACP agent, modes `ok`/`no_patch`/`hang`/`quota`/`crash`, canned `models list` fixture) |
-| `runner.py` | **WP3a + WP3b** — sequential queue (concurrency 1 by default), quota-budget state machine (`running → budget_exhausted → sleeping → resume`), overlap guard + concurrency flag contract, abort on 2 consecutive `agent_error`; checkpoint/resume with pass@1-correct retry semantics (`JsonlCheckpoint`, `resume_queue`), the dynamic cost-tier model gate (fail-closed, `gate_cost_tier`/`parse_models_list`/`fetch_models_list`), the zero-quota pre-flight (`Preflight`, before every batch + every instance) (pure stdlib) |
+| `runner.py` | **WP3a + WP3b + WP3c** — sequential queue (concurrency 1 by default), quota-budget state machine (`running → budget_exhausted → sleeping → resume`), overlap guard + concurrency flag contract, abort on 2 consecutive `agent_error`; checkpoint/resume with pass@1-correct retry semantics (`JsonlCheckpoint`, `resume_queue`), the dynamic cost-tier model gate (fail-closed, `gate_cost_tier`/`parse_models_list`/`fetch_models_list`), the zero-quota pre-flight (`Preflight`, before every batch + every instance, disk leg sized 2 × the largest expected image), post-eval image/container pruning (`Pruner`, PLAN §7 — the instance's non-running (exited/created/dead) containers + image after each done-for-good instance; a blocked prune retried once; a failed prune persisted as a supplemental checkpoint line; shared base/env layers retained) (pure stdlib) |
 | `evaluate.py` | **WP4** — the SWE-bench evaluation leg: a thin delegate to `python -m swebench.harness.run_evaluation` (standard predictions file, fresh harness-created container, `{resolved, logs}` return contract, typed error hierarchy `InvalidInputError`/`PatchCorruptionError`/`EvaluationTimeoutError`/`HarnessFailedError`; never imports `swebench` — the subprocess is the only harness interaction; pure stdlib + subprocess) |
 | `report.py` | **WP5** — the report leg: pass@1 overall + per-repo table (WP3b resume-dedup; the retry class excluded from the denominator — the pass@1-correct semantics), the failure taxonomy, the methodology block, the leaderboard artifacts (`all_preds.jsonl` + `trajs/`), the artifact cross-check, and `parse_report_pass1` (the one parser for the pass@1 a rendered report claims — `live_pilot.py` item 21 and `scripts/verify_submission.py` both read it, so the claim and the check cannot drift apart) (typed errors `InvalidInputError`/`ReportProtocolError`/`ArtifactCheckError`; reads the run JSONL by import from `runner.load_checkpoint` — one source of truth for the WP3 schema; pure stdlib + `runner`) |
-| `tests/` | **WP1** — unit tests + in-process mock `devin` server; **WP2** — `mock_devin` integration tests (driven through the real WP1 client); **WP3a** — `runner` unit tests (instrumented fake sessions); **WP3b** — resume fixtures (incl. EOF corruption + retry-class rules), cost-tier gate fixtures (paid model, shape change, paid override), pre-flight stub-failure tests; **WP4** — `evaluate` unit tests (injected harness runner + fabricated harness trees, zero quota) + CI integration tests (positive control on the public flask image, corruption guard, isolation; skip without a Docker daemon); **WP5** — `report` unit tests (fixture JSONL → exact expected numbers: resume-dedup, terminal-status exclusion, artifact cross-checks, trajs byte-for-byte, methodology, determinism, CLI exit codes; zero quota); **WP6c (issue #44)** — `test_pilot_c.py` (the `--pilot c` kind, the B2 authorization gate incl. `PENDING`-not-authorization, items 18–23, `report/run_meta.json`, the submission label, the mode-gated import), `test_verify_submission.py` (verify/package: every failure class, a package round-trip through the verifier, deterministic output), `test_run_ops.py` (the window wrapper's exit-code contract, a real two-window resume drill, the status math, the durable archive + its verification failures), `test_pin_verified.py` (the pinned 500-instance manifest); **WP6a** — `test_live_pilot.py` (the full pilot pipeline through `mock_devin`, zero quota; the failure-mode mapping; interrupt + resume pass@1 semantics; the pre-flight batch marker; the paid-model gate refusal; the patch guards incl. pre-staged junk + collapsed-dir expansion; the host-check verdicts; the calibration/checklist math; one `BENCH_LIVE`-gated real-binary handshake smoke; **WP6b** — the `--import-run` import (the never-rerun reuse: the original timestamp preserved, no session spent; the retry-class re-run; the idempotent seeding; the referenced-artifact copy; the fail-closed source validation), the checklist items 15 (stratification), 16 (the 2-run overlap/variance), 17 (the root-caused `eval_error`), the per-UTC-window item 12 + the root-cause taxonomy (env/parser/patch)); **CI (issue #20)** — the `BENCH_LIVE` gate (real-Devin tests excluded by default; `BENCH_LIVE=1` opts in; the static guard fails the suite on an unmarked real-Devin test; zero quota) |
+| `tests/` | **WP1** — unit tests + in-process mock `devin` server; **WP2** — `mock_devin` integration tests (driven through the real WP1 client); **WP3a** — `runner` unit tests (instrumented fake sessions); **WP3b** — resume fixtures (incl. EOF corruption + retry-class rules), cost-tier gate fixtures (paid model, shape change, paid override), pre-flight stub-failure tests; **WP3c** — `Pruner` unit tests against a stateful docker fixture (image/container removal, base/env layer retention, the no-force corner, the created/dead corner, the missing-image no-op) + runner integration (the never-re-run trigger, the retry-class retention, the failure discipline, the single bounded retry, the supplemental checkpoint line); **WP4** — `evaluate` unit tests (injected harness runner + fabricated harness trees, zero quota) + CI integration tests (positive control on the public flask image, corruption guard, isolation; skip without a Docker daemon); **WP5** — `report` unit tests (fixture JSONL → exact expected numbers: resume-dedup, terminal-status exclusion, artifact cross-checks, trajs byte-for-byte, methodology, determinism, CLI exit codes; zero quota); **WP6c (issue #44)** — `test_pilot_c.py` (the `--pilot c` kind, the B2 authorization gate incl. `PENDING`-not-authorization, items 18–23, `report/run_meta.json`, the submission label, the mode-gated import), `test_verify_submission.py` (verify/package: every failure class, a package round-trip through the verifier, deterministic output), `test_run_ops.py` (the window wrapper's exit-code contract, a real two-window resume drill, the status math, the durable archive + its verification failures), `test_pin_verified.py` (the pinned 500-instance manifest); **WP6a** — `test_live_pilot.py` (the full pilot pipeline through `mock_devin`, zero quota; the failure-mode mapping; interrupt + resume pass@1 semantics; the pre-flight batch marker; the paid-model gate refusal; the patch guards incl. pre-staged junk + collapsed-dir expansion; the host-check verdicts; the calibration/checklist math; one `BENCH_LIVE`-gated real-binary handshake smoke; **WP6b** — the `--import-run` import (the never-rerun reuse: the original timestamp preserved, no session spent; the retry-class re-run; the idempotent seeding; the referenced-artifact copy; the fail-closed source validation), the checklist items 15 (stratification), 16 (the 2-run overlap/variance), 17 (the root-caused `eval_error`), the per-UTC-window item 12 + the root-cause taxonomy (env/parser/patch)); **CI (issue #20)** — the `BENCH_LIVE` gate (real-Devin tests excluded by default; `BENCH_LIVE=1` opts in; the static guard fails the suite on an unmarked real-Devin test; zero quota) |
 | `conftest.py` | pytest path shim for the flat layout + the `BENCH_LIVE` gate (`@pytest.mark.bench_live` — real-Devin tests are excluded by default; CI never consumes quota, PLAN §6) |
 | `pyproject.toml` / `requirements.lock` | Python ≥3.11; `swebench==5.0.2` pinned; `pytest-timeout` (the integration tests' watchdog) |
 
@@ -210,10 +226,10 @@ python -m pytest tests/          # zero-cost, mock only, no quota
   parse errors for non-JSON lines — the server keeps serving, never
   crashes (the WP0 negative-control behavior).
 
-## The runner (WP3a + WP3b, issues #14 + #15)
+## The runner (WP3a + WP3b + WP3c, issues #14 + #15 + #16)
 
 `runner.py` — the sequential queue, quota-budget state machine and
-overlap guard (PLAN.md §2.1–2.3, §5 WP3; pruning is WP3c, issue #16):
+overlap guard (PLAN.md §2.1–2.3, §5 WP3):
 
 ```bash
 cd bench
@@ -345,6 +361,44 @@ WP3b (issue #15, PLAN §2.4–2.7):
   releases the budget claim (no session was ever started), and aborts
   the run — the operator fixes the infra and resumes, where the
   instance is retry-eligible.
+
+WP3c (issue #16, PLAN §7):
+
+- **Post-eval image/container pruning**: 500
+  `sweb.eval.x86_64.*` images ≈ 1–2 TB — `Pruner` (wired into the
+  runner's `pruner` kwarg; off by default, the adapter WP wires it,
+  like the pre-flight) runs after each instance is **done for good**
+  (the never-re-run class `PRUNE_STATUSES` — the "evaluated" core
+  `resolved`/`failed_test` + the non-evaluated terminal outcomes
+  `timeout`/`no_patch`/`agent_error`; the **retry class retains its
+  image** — the resume pre-flight's `docker_image` leg requires it):
+  it lists the instance's **non-running** containers (the agent's +
+  the eval's — both created from the instance image; the daemon-side
+  `status=exited` + `status=created` + `status=dead` + `ancestor=<image>`
+  filters — `created`/`dead` hold the image "in use" the same way an
+  exited one does; a running container is never touched — never
+  forced) and removes them **before** `docker rmi`-ing the instance
+  image (a container — even a non-running one — keeps the image
+  "in use"). `docker rmi` removes only the image's *unique* layers —
+  the shared base/env layers are reference-counted and retained (the
+  pruner never touches anything but the instance image). A *missing*
+  image (never pulled, or already removed) is a **clean no-op** (for
+  this trigger set it's benign — "No such image" noise would bury
+  real failures in an `errors` scan). A docker operational failure
+  (rc / a hung-daemon timeout) is **recorded, not fatal** (disk
+  pressure is a pre-flight concern — the next window's pre-flight
+  `disk` leg, sized **2 × the largest expected image**, is the safety
+  net); a *blocked* prune is retried **once** (the single bounded
+  retry — the transient class; a persistently blocked prune is
+  recorded and the run moves on); a *raising* pruner is a contract
+  bug → a host-crash-class fatal. Each final outcome is reported via
+  the optional `Reporter.prune_recorded` hook, and a *failed* prune
+  is persisted by `JsonlCheckpoint` as a supplemental line (a valid
+  record — the instance's status — with the outcome in
+  `meta["prune"]`: the "which images leaked and why" record that
+  survives a crash / a resume; a duplicate line is last-wins in the
+  resume logic, same status → no re-run; a successful prune writes no
+  line). Unit: a stateful docker fixture (zero quota, CI).
 
 ## The evaluator (WP4, issue #17)
 
