@@ -24,18 +24,71 @@ The package ships as a self-contained bundle — no dependencies are installed.
   not authenticated, `devinp` exits with an error (use `--source` for a saved
   snapshot).
 
-### When `devin` fails or truncates
+### When `devin` fails, pages, or truncates
 
-- Prices are captured through a temp file in `os.tmpdir()` — `devin`'s
-  interactive CLI can truncate a pipe stream mid-write, so `devinp` points
-  `devin`'s stdout at a real file instead. The temp file is always removed
-  after the run.
+`devin` is an interactive CLI, and on some machines it stays interactive even
+when a script calls it: the model list comes back paged ("click to show more")
+and the JSON never reaches stdout, so `devinp` used to die with *"returned
+invalid JSON (… 0 bytes)"*. It now works harder to get the whole document:
+
+- **A pipe first, so `TMPDIR` cannot break anything.** The happy path captures
+  `devin`'s stdout over a pipe — no scratch file, no permissions, no sandbox.
+  Measured against the real CLI, the piped document is byte-identical to the
+  file capture (471 855 bytes, 46 families), so the old "pipes truncate" worry
+  that put a temp file first was misplaced; an unwritable or missing `TMPDIR`
+  used to cost two extra `devin` runs, and a missing one even reported *"`devin`
+  CLI not found in PATH"*.
+- **It runs the `devin` that is actually the CLI.** A bare `devin` means "the
+  first one on `PATH`", and that is not always the CLI: the Devin desktop app
+  ships an Electron launcher with the same name
+  (`/Applications/Devin.app/Contents/MacOS/devin`) that ignores
+  `models list --format json`, prints a warning about Electron/Chromium and
+  exits 0 with nothing on stdout. If your shell reaches the real CLI through an
+  alias, `devin` works for you while devinp (a child process, which cannot see
+  aliases) runs the launcher. So devinp first asks each candidate `--version`
+  and uses the first that answers like `devin <version> (<build>)`. Candidates are
+  every `PATH` entry in order, then `~/.local/bin` (where the CLI installs
+  itself). A skipped candidate is named in a warning. If none qualifies, the
+  bare `devin` is run as before, and if that then fails the error lists what
+  each candidate printed. To fix it at the source, put the CLI first:
+  `export PATH="$HOME/.local/bin:$PATH"`. (Not probed on Windows.)
+- **Retries that take the terminal away from `devin`.** If an attempt yields no
+  usable JSON, `devinp` runs `devin` again, each time stripping more of the
+  interactive terminal off it:
+
+  | # | stdout goes to | environment | controlling terminal |
+  | - | ------------ | -------------------------------------------------------- | --------------------- |
+  | 1 | pipe | yours, untouched | yes — the healthy path, one `devin` call |
+  | 2 | pipe | `PAGER=cat`, `GIT_PAGER=cat`, `TERM=dumb`, `NO_COLOR=1`, `CI=1` | **none** |
+  | 3 | scratch file | same | **none** |
+
+  Spawned in its own session, `devin` cannot open `/dev/tty`: a pager or a TUI
+  that paints a "click to show more" view onto the terminal has nowhere to
+  draw, so the document has to come out of stdout. Nothing lands on the screen
+  you are typing in, and Ctrl-C there no longer kills the lookup. The first
+  attempt that parses wins, so the healthy path is unchanged.
+- **The scratch file (attempt 3) walks candidate directories** — `DEVINP_TMP`,
+  `os.tmpdir()`, `~/.devinp`, then the current directory — and uses the first
+  one it can actually write, removing the file afterwards. Set `DEVINP_TMP` to
+  pin it somewhere you control.
+- Noise around the document is tolerated: ANSI colours, an update banner in
+  front, or the `pass a slug to --model` hint behind are stripped before the
+  JSON is parsed.
 - If `devin`'s output is cut off mid-stream, `devinp` repairs the document,
   prints a warning, and renders the partial table.
-- If the output cannot be recovered, `devinp` reports a diagnostic with the
-  size and tail of what `devin` wrote, and suggests re-running or saving the
-  output manually: `devin models list --format json > models.json`, then
-  `devinp --source models.json`.
+- A real CLI failure (not signed in, network down) is reported as-is instead of
+  being retried.
+- If nothing worked, the error lists all three attempts — bytes, exit code,
+  stderr, timeout — and how to feed the data in yourself. That always works,
+  because a redirect or a pipe makes `devin` write the whole document in one go:
+  (and if it does not, `type -a devin` lists every `devin` the shell knows —
+  aliases and functions included — so you can see whether devinp is even
+  talking to the CLI and not to a launcher or wrapper around it).
+
+  ```sh
+  devin models list --format json > models.json && devinp --source models.json
+  devin models list --format json | devinp --source=-
+  ```
 
 ## Usage
 
@@ -55,6 +108,7 @@ devinp --web                 # serve an interactive page on http://127.0.0.1:432
 devinp --web --port 8080     # pick a port
 
 devinp --source models.json  # read a saved `devin models list --format json`
+devin models list --format json | devinp --source=-   # feed it straight from stdin
 devinp --json                # emit normalized rows as JSON
 ```
 
@@ -62,7 +116,7 @@ devinp --json                # emit normalized rows as JSON
 
 ```
 │  # │ Model           │   Ctx │ Input │ Cached │ Output │ Bench % │ Value │ Sidekick i/c/o │
-│  1 │ Gemini 3.8 Flash│ 1.05M │ $0.75 │  $0.08 │  $3.75 │  64.1%  │ 17.10 │ —              │
+│ 10 │ Gemini 3.8 Flash│ 1.05M │ $0.75 │  $0.08 │  $3.75 │  55.3%  │ 14.75 │ —              │
 ```
 
 - Prices are USD per 1M tokens; columns are heat-colored green → red.
@@ -107,10 +161,24 @@ so `npm publish`, git-URL installs, and `npm link` always ship a fresh bundle.
 
 ## Publishing
 
-`.github/workflows/publish.yml` bumps the patch version and publishes with
-[npm trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC —
+`.github/workflows/publish.yml` publishes a patch release on every push to main
+with [npm trusted publishing](https://docs.npmjs.org/trusted-publishers) (OIDC —
 no `NPM_TOKEN`). Requires the trusted publisher to be configured on npmjs.com:
 repository `lucasschirm/devinp`, workflow `publish.yml`.
+
+It **never commits to main** — the branch ruleset requires every change to
+arrive through a pull request, and a rejected release commit used to strand the
+publish step that ran after it (GH013, then `npm publish` skipped). The released
+version therefore lives in the npm registry and in the git tag, not in main's
+`package.json`:
+
+```sh
+git ls-remote --tags origin                 # released versions
+npm view @lucasschirm/devinp version       # latest published
+```
+
+The workflow takes the first patch number that is free in both places, so a tag
+left behind by an older run cannot wedge it.
 
 `bench/` is a separate Python package, so `publish.yml` ignores `bench/**`
 (`paths-ignore`) — bench-only pushes never trigger a release. CI
