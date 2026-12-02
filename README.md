@@ -153,6 +153,7 @@ npm install     # installs dev deps (esbuild, oclif, fastify, ansis)
 npm run build   # bundle src/ → bin/run.js + bin/command.js (self-contained)
 npm run dev     # build + run
 npm test        # node --test against sample/models.json
+node scripts/check-pack.js  # assert npm pack excludes bench/ (runs in CI)
 ```
 
 `bin/` is generated and gitignored; `prepare`/`prepack` build it automatically
@@ -178,6 +179,14 @@ npm view @lucasschirm/devinp version       # latest published
 
 The workflow takes the first patch number that is free in both places, so a tag
 left behind by an older run cannot wedge it.
+
+`bench/` is a separate Python package, so `publish.yml` ignores `bench/**`
+(`paths-ignore`) — bench-only pushes never trigger a release. CI
+(`.github/workflows/ci.yml`, `pack` job → `scripts/check-pack.js`) asserts on
+pushes to `main` and on every PR that `npm pack` contents exclude `bench/`
+and still ship `bin/` + `data/`. The release path itself is gated on the
+same check — `publish.yml` runs it before the version bump and
+`npm publish`, so a bad tarball can never be published.
 
 ## License
 
