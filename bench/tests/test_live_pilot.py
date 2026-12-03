@@ -5478,3 +5478,47 @@ def test_wp6b_round29_resume_hint_carries_pilot_flag(
            if l.startswith("[pilot] resume with:")]
     assert hint, out
     assert "--pilot b" in hint[0], hint[0]
+
+
+def test_preflight_checks_workdir_and_defers_instance_image_pulls(
+        tmp_path, live, monkeypatch):
+    """Batch startup preflight checks the resolved workdir disk path
+    (not hardcoded '/') and runs only pf(None) — per-instance pf(iid)
+    (which pulls container images) runs lazily inside Runner rather than
+    pulling all queued images upfront before session #1."""
+    repos, inst = _pilot_b_repos(tmp_path)
+    wd = tmp_path / "wd"
+    wd.mkdir()
+    seen_disk_paths: list = []
+    seen_pf_args: list = []
+
+    real_preflight = rr.Preflight
+
+    def spy_preflight(*args, **kwargs):
+        seen_disk_paths.append(kwargs.get("disk_path"))
+        return real_preflight(*args, **kwargs)
+
+    monkeypatch.setattr(lp.rr, "Preflight", spy_preflight)
+    orig_make = lp.make_preflight
+
+    def spy_make(config, instances=None, *, disk_path=None):
+        inner = orig_make(config, instances, disk_path=disk_path)
+
+        def _wrapped(iid):
+            seen_pf_args.append(iid)
+            return inner(iid)
+
+        return _wrapped
+
+    monkeypatch.setattr(lp, "make_preflight", spy_make)
+    cfg = _cfg(tmp_path, inst, run_id="pf-lazy", workdir=str(wd),
+               host_check=False)
+    assert _run(cfg, _mock_make_session(
+        {r["instance_id"]: "ok" for r in repos})) == lp.EXIT_OK
+    assert seen_disk_paths == [str(wd)]
+    # Batch startup ran pf(None); Runner ran pf(None) + one pf(iid) per
+    # instance in order (never N upfront pf(iid) calls before the first run).
+    first_iid = repos[0]["instance_id"]
+    assert seen_pf_args.index(first_iid) > seen_pf_args.index(None)
+    assert seen_pf_args.count(first_iid) == 1
+
