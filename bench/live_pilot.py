@@ -2264,7 +2264,9 @@ def _container_setup(inst: dict, workdir: str) -> dict:
 # ---------------------------------------------------------------------------
 
 def make_preflight(config: PilotConfig,
-                   instances: "Optional[list]" = None) -> Callable:
+                   instances: "Optional[list]" = None,
+                   *,
+                   disk_path: "Optional[str]" = None) -> Callable:
     """The pre-flight hook for the WP3 runner: the WP3b legs (auth /
     runtime / disk) — container mode gets the stock docker legs (the
     daemon + the per-instance image), sandbox mode substitutes the
@@ -2275,8 +2277,10 @@ def make_preflight(config: PilotConfig,
     2 × the largest expected image / checkout (PLAN §7), via the WP3b
     ``Preflight`` (its ``run`` / ``disk_usage_fn`` seams stay the
     default: real)."""
+    target_disk = disk_path or config.workdir or "/"
     pf = rr.Preflight(
         config.devin_bin, "docker",
+        disk_path=target_disk,
         largest_image_bytes=config.largest_bytes)
     timeout_s = getattr(pf, "_timeout_s", 15.0)
 
@@ -2355,6 +2359,37 @@ def make_preflight(config: PilotConfig,
                 "docker_image", f"the image {img!r} is still absent "
                                 f"after the pull")
 
+    def _disk_leg() -> None:
+        pf._disk_check()
+        if config.mode == "container":
+            try:
+                proc = subprocess.run(
+                    ["docker", "info", "--format", "{{.DockerRootDir}}"],
+                    capture_output=True, timeout=timeout_s)
+            except Exception:
+                return
+            if getattr(proc, "returncode", 1) == 0:
+                raw = getattr(proc, "stdout", b"") or b""
+                if isinstance(raw, bytes):
+                    raw = raw.decode("utf-8", "replace")
+                root_dir = raw.strip() if isinstance(raw, str) else ""
+                if root_dir and os.path.isdir(root_dir):
+                    try:
+                        usage = shutil.disk_usage(root_dir)
+                    except Exception as exc:
+                        raise rr.PreflightFailed(
+                            "disk",
+                            f"disk usage of DockerRootDir {root_dir!r} could "
+                            f"not be measured: {type(exc).__name__}: {exc}"
+                        ) from exc
+                    if usage.free < pf.min_free_bytes:
+                        raise rr.PreflightFailed(
+                            "disk",
+                            f"DockerRootDir {root_dir!r} free {usage.free} < "
+                            f"required {pf.min_free_bytes:.0f} (2 × the largest "
+                            "expected image, PLAN §7)"
+                        )
+
     def _check(instance_id: "Optional[str]") -> None:
         checks = [
             ("binary", _binary),
@@ -2401,7 +2436,7 @@ def make_preflight(config: PilotConfig,
                      lambda: _ensure_docker_image(img)))
         else:
             checks.append(("sandbox_runtime", _sandbox_runtime))
-        checks.append(("disk", pf._disk_check))
+        checks.append(("disk", _disk_leg))
         rr.run_preflight_checks(checks)
 
     return _check
@@ -4571,15 +4606,14 @@ def run_pilot(config: PilotConfig,
         and interrupted_before)
 
     # the documented gate order (PLAN-WP6A.md): opt-in (above) →
-    # pre-flight (zero quota, before any session; the runner also
-    # re-runs it per batch + per instance) → model gate (fail-closed)
-    pf = make_preflight(config, insts)
+    # pre-flight (zero quota, before any session; the runner re-runs
+    # pf(None) per batch and pf(iid) lazily per instance — never pull all
+    # queued container images upfront before session #1) → model gate
+    pf = make_preflight(config, insts, disk_path=workdir)
     preflight_ok = True
     preflight_failures: list = []
     try:
         pf(None)
-        for iid in to_run:
-            pf(iid)
     except rr.PreflightFailed as exc:
         preflight_ok = False
         preflight_failures.append(str(exc))
