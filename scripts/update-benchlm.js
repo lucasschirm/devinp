@@ -5,6 +5,13 @@
  *
  * Manual run only:  npm run update-benchlm
  *
+ * Merging the result to main is the whole release. The CLI reads this file
+ * from GitHub raw at run time (src/lib/scores.js, one fetch per machine per
+ * 7 days), so a scores-only commit is live for every install inside a week
+ * with no new npm version — `publish.yml` ignores this path on purpose. The
+ * committed copy still matters: it is what ships in the tarball, the fallback
+ * for an offline machine and for installs too old to know about the raw URL.
+ *
  * BenchLM (benchlm.ai) aggregates benchmark results into per-category
  * scores. We take the "coding" category board and keep the entries that
  * map to a Devin model family. The default page size is 50; LIMIT is raised
@@ -140,6 +147,7 @@ await mkdir(dirname(OUT_FILE), {recursive: true})
 await writeFile(OUT_FILE, JSON.stringify(output, null, 2) + '\n')
 
 console.log(`wrote ${OUT_FILE}`)
+console.log('merging this to main is enough: devinp reads it from GitHub raw (cached 7 days), no release needed')
 console.log(`matched ${Object.keys(models).length} of ${merged.size} BenchLM models to ${families.length} families`)
 if (unmatched.length) {
   console.log(`unmatched (${unmatched.length}):`)

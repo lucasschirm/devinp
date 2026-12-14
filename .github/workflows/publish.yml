@@ -23,7 +23,16 @@ on:
     branches: [main]
     # bench/ is a separate Python package (bench/PLAN.md §8.1) — bench-only
     # commits must not trigger npm patch releases.
-    paths-ignore: ['bench/**']
+    #
+    # data/benchlm-scores.json is in the same position now that the CLI reads
+    # it from GitHub raw at run time (src/lib/scores.js, cached 7 days): a
+    # refreshed board reaches every install through the raw URL, so shipping a
+    # patch release for a scores-only commit would buy nothing but a version
+    # number. It stays in the tarball as the offline fallback, and the file is
+    # still published to main by the merge — that is what the raw URL serves.
+    # (paths-ignore only skips a push whose every changed file matches, so a
+    # release that happens to carry a scores refresh still publishes.)
+    paths-ignore: ['bench/**', 'data/benchlm-scores.json']
   workflow_dispatch:
 
 permissions:

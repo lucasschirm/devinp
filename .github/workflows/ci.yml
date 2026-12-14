@@ -43,6 +43,24 @@ jobs:
       # that the shipped surfaces (bin/, data/) are still present.
       - run: node scripts/check-pack.js
 
+  bench-url:
+    name: bench scores — the raw URL devinp reads is live
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # devinp fetches data/benchlm-scores.json from GitHub raw at run time and
+      # falls back to the packaged copy without an error, so a renamed branch,
+      # a moved file, or a repository rename would silently downgrade every
+      # install. This is the one place that can see it. Runs on scores-only
+      # pushes too: that is now the release-free path, so the merge is what has
+      # to be checked. No `npm ci` — the script imports src/ and node's fetch.
+      - run: node scripts/check-bench-url.js
+
   bench:
     name: bench (python — unit + mock, zero quota)
     runs-on: ubuntu-latest
