@@ -137,8 +137,11 @@ async function main() {
     }
     document.getElementById('body').innerHTML = html;
     document.getElementById('count').textContent = n + ' rows';
+    // bench.originNote says where the numbers came from (live from GitHub, a
+    // cache of a given age, or the file bundled in the package) — the same
+    // honesty the terminal footer gets.
     document.getElementById('legend').textContent = bench.updated
-      ? 'BenchLM (coding) · scores updated ' + bench.updated
+      ? ['BenchLM (coding)', 'scores updated ' + bench.updated, bench.originNote].filter(Boolean).join(' · ')
       : 'Bench scores not available';
   }
   document.getElementById('order').onchange = render;

@@ -137,12 +137,17 @@ export function renderTable(sections, {benchMeta, colors = colorsEnabled()} = {}
   }
   out.push(line('╰', '┴', '╯'))
 
+  // The Bench column is only as current as the newest data/benchlm-scores.json
+  // we could reach, so the footer names the source and its age: a score that
+  // came from a 12-day-old cache is not the live board, and saying so is
+  // cheaper than letting it read as one.
+  const benchLegend = benchMeta?.updated
+    ? ['BenchLM (coding)', `updated ${benchMeta.updated}`, benchMeta.originNote].filter(Boolean).join(' · ')
+    : 'Bench scores: not available'
   const legend = [
     c.dim('prices per 1M tokens'),
     c.dim('value = Bench % ÷ output $/1M'),
-    benchMeta?.updated
-      ? c.dim(`BenchLM (coding) · updated ${benchMeta.updated}`)
-      : c.dim('Bench scores: not available'),
+    c.dim(benchLegend),
   ]
   return `${out.join('\n')}\n${legend.join(c.dim(' · '))}`
 }

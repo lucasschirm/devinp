@@ -10,9 +10,10 @@ export default class Devinp extends Command {
   static summary = 'Show Devin model prices in a pretty table'
   static description = [
     'Reads prices from `devin models list --format json` (or a saved snapshot via',
-    '--source), joins BenchLM coding scores from data/benchlm-scores.json, and',
-    'renders a sorted pricing table. Thinking-effort variants that share a price',
-    'are collapsed into one row.',
+    '--source), joins BenchLM coding scores — the newest data/benchlm-scores.json',
+    'from GitHub, cached for 7 days, with the copy bundled in this package as the',
+    'fallback — and renders a sorted pricing table. Thinking-effort variants that',
+    'share a price are collapsed into one row.',
   ].join('\n')
 
   static examples = [
@@ -22,6 +23,8 @@ export default class Devinp extends Command {
     '<%= config.bin %> --web --port 8080',
     '<%= config.bin %> --source sample/models.json',
     'devin models list --format json | <%= config.bin %> --source=-',
+    '<%= config.bin %> --offline       # never touch the network for bench scores',
+    '<%= config.bin %> --refresh-bench # ignore the 7-day cache and fetch now',
   ]
 
   static flags = {
@@ -54,10 +57,33 @@ export default class Devinp extends Command {
       summary: 'print normalized rows as JSON instead of a table',
       default: false,
     }),
+    offline: Flags.boolean({
+      summary: 'never fetch bench scores; use the cache or the bundled file',
+      default: false,
+      env: 'DEVINP_OFFLINE',
+      exclusive: ['refresh-bench'],
+    }),
+    'refresh-bench': Flags.boolean({
+      summary: 'ignore the 7-day bench cache and fetch the current scores now',
+      default: false,
+    }),
   }
 
   async run() {
     const {flags} = await this.parse(Devinp)
+
+    // Started before the price lookup so the two overlap: `devin` is the slow
+    // part, and a weekly bench refresh should never feel like extra waiting.
+    // loadScores never rejects, so the pending promise cannot go unhandled if
+    // the prices fail first (and its fetch budget bounds how long a failed
+    // run lingers before exiting).
+    const scoresPromise = loadScores({
+      root: this.config.root,
+      cacheDir: this.config.cacheDir,
+      repository: this.config.pjson?.repository,
+      offline: flags.offline,
+      refresh: flags['refresh-bench'],
+    })
 
     let data
     try {
@@ -81,7 +107,12 @@ export default class Devinp extends Command {
       this.error(error instanceof Error ? error.message : String(error), {exit: 1})
     }
 
-    const scores = await loadScores(this.config.root)
+    const scores = await scoresPromise
+    if (flags['refresh-bench'] && scores.meta.origin !== 'remote') {
+      // The user asked for the current board specifically; a footer note is
+      // too quiet an answer when it did not arrive.
+      this.warn(`could not refresh bench scores from ${scores.meta.url} (${scores.meta.notice ?? 'unknown reason'}) — showing ${scores.meta.origin} scores`)
+    }
     const rows = buildRows(data, scores)
 
     if (flags.json) {
