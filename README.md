@@ -234,9 +234,11 @@ point of reading it from the raw URL: see
 [BenchLM scores](#benchlm-scores). Because that path ships no version, the
 scores merge is checked instead: the `bench-url` job runs
 `scripts/check-bench-url.js`, which fetches the very URL `devinp` uses (from
-`benchUrl()` and `repository`, not a copy-pasted string) and fails if it is not
-a scores document at least as fresh as the one in the tree — the only way to
-notice a fallback that is silent by design.
+`benchUrl()` and `repository`, not a copy-pasted string) and fails unless it is
+a scores document recognizably ours — non-empty, dated, and sharing at least
+half its slugs with the copy in the tree. It deliberately does not ask the URL
+to be as fresh as the tree: a refresh branch is ahead of main by definition.
+That is the only way to notice a fallback that is silent by design.
 
 CI (`.github/workflows/ci.yml`, `pack` job → `scripts/check-pack.js`) asserts on
 pushes to `main` and on every PR that `npm pack` contents exclude `bench/`
