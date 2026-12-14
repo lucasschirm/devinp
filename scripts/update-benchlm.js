@@ -34,12 +34,29 @@ const SAMPLE_FILE = fileURLToPath(new URL('../sample/models.json', import.meta.u
 /**
  * Manual overrides for BenchLM model names that do not normalize to a family
  * slug. Key: normalize(model name), value: family slug.
- * Extend this when the run reports unmatched names below.
+ * Extend this when the run reports unmatched names below — but only on
+ * evidence, because a wrong entry puts somebody else's score in the Bench
+ * column and nothing downstream can catch it. What convinces here is the
+ * per-token price: `devin models list` publishes it and so does the board
+ * (`inputPrice`/`outputPrice`), so a candidate is the same product when both
+ * agree and the vendor matches. Names alone do not decide it: "Nemotron 3.5
+ * Super VL 120B A12B" and "Nemotron 3.5 Lightning 30B A3B NVFP4" look close
+ * to two Devin families and are left alone — VL and NVFP4 builds are different
+ * models, and the board prices them null/0 against Devin's $0.20/$0.50 and
+ * $0.05/$0.20.
  */
 const MANUAL_MAP = {
   kimik27code: 'kimi-k2.7',
   deepseekv4pro0813: 'deepseek-v4-pro',
+  // Dated snapshots of one family: the board lists each evaluation cut as its
+  // own row ("… 1017", "… 1214"). They share creator and price, and the
+  // merge below keeps the `supported` one, so adding a snapshot can only stop
+  // the family losing its score when the older row goes away.
   deepseekv41flash1017: 'deepseek-v4.1-flash',
+  deepseekv41flash1214: 'deepseek-v4.1-flash',
+  // Devin sells Amazon's Ergo as "Ergo 1.0": same vendor, same $1 in / $3 out
+  // per 1M, and `supported` evidence on the board.
+  amazonergo: 'ergo-1.0',
 }
 
 function normalize(name) {
