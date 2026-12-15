@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "source": "https://benchlm.ai/api/data/leaderboard?category=coding&limit=200",
   "models": {
     "claude-fable-5": {
-      "score": 77.8,
+      "score": 77.9,
       "benchName": "Claude Fable 5",
       "supported": true
     },
@@ -13,7 +13,7 @@
       "supported": true
     },
     "claude-fable-5.2": {
-      "score": 92.3,
+      "score": 92.4,
       "benchName": "Claude Fable 5.2",
       "supported": true
     },
@@ -23,12 +23,12 @@
       "supported": true
     },
     "claude-opus-4.6": {
-      "score": 59.8,
+      "score": 59.9,
       "benchName": "Claude Opus 4.6",
       "supported": true
     },
     "claude-opus-4.7": {
-      "score": 64.8,
+      "score": 64.9,
       "benchName": "Claude Opus 4.7",
       "supported": true
     },
@@ -58,16 +58,16 @@
       "supported": true
     },
     "claude-sonnet-5.5": {
-      "score": 85.9,
+      "score": 86,
       "benchName": "Claude Sonnet 5.5",
       "supported": true
     },
     "deepseek-v4-pro": {
-      "score": 57.6,
+      "score": 57.8,
       "benchName": "DeepSeek V4 Pro",
       "supported": true
     },
-    "deepseek-v4.1-flash": {
+    "deepseek-v4.1-flash-1017": {
       "score": 78.7,
       "benchName": "DeepSeek V4.1 Flash 1017",
       "supported": true
@@ -118,7 +118,7 @@
       "supported": true
     },
     "glm-5.2": {
-      "score": 60.3,
+      "score": 60.4,
       "benchName": "GLM-5.2",
       "supported": true
     },
@@ -128,7 +128,7 @@
       "supported": true
     },
     "glm-5.3-flash": {
-      "score": 61.4,
+      "score": 61.3,
       "benchName": "GLM-5.3-Flash",
       "supported": true
     },
@@ -158,7 +158,7 @@
       "supported": true
     },
     "gpt-5.6-terra": {
-      "score": 70.3,
+      "score": 70.2,
       "benchName": "GPT-5.6 Terra",
       "supported": true
     },
@@ -173,7 +173,7 @@
       "supported": true
     },
     "gpt-6-sol": {
-      "score": 75.1,
+      "score": 75.2,
       "benchName": "GPT-6 Sol",
       "supported": true
     },
@@ -193,14 +193,14 @@
       "supported": true
     },
     "gpt-6.2-sol": {
-      "score": 82.6,
+      "score": 82.5,
       "benchName": "GPT-6.2 Sol",
       "supported": true
     },
     "gpt-6.3-astra": {
       "score": 96.2,
       "benchName": "GPT-6.3 Astra",
-      "supported": false
+      "supported": true
     },
     "grok-4.6": {
       "score": 67.6,
