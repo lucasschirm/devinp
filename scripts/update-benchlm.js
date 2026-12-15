@@ -49,11 +49,13 @@ const MANUAL_MAP = {
   kimik27code: 'kimi-k2.7',
   deepseekv4pro0813: 'deepseek-v4-pro',
   // Dated snapshots of one family: the board lists each evaluation cut as its
-  // own row ("… 1017", "… 1214"). They share creator and price, and the
-  // merge below keeps the `supported` one, so adding a snapshot can only stop
-  // the family losing its score when the older row goes away.
-  deepseekv41flash1017: 'deepseek-v4.1-flash',
-  deepseekv41flash1214: 'deepseek-v4.1-flash',
+  // own row ("… 1017", "… 1214"). Devin's family slug is now
+  // `deepseek-v4.1-flash-1017`, so the 1017 row matches directly via exact
+  // normalization; 1214 shares creator and price and maps to the same family
+  // (the merge below keeps the `supported` one) so the family keeps its score
+  // when the older row eventually disappears.
+  deepseekv41flash1017: 'deepseek-v4.1-flash-1017',
+  deepseekv41flash1214: 'deepseek-v4.1-flash-1017',
   // Devin sells Amazon's Ergo as "Ergo 1.0": same vendor, same $1 in / $3 out
   // per 1M, and `supported` evidence on the board.
   amazonergo: 'ergo-1.0',
@@ -129,12 +131,14 @@ function buildSlugIndex(families) {
 const {merged, updated} = await fetchBenchlm()
 const families = await loadFamilies()
 const {exact, bySignature} = buildSlugIndex(families)
+const knownSlugs = new Set(families.map((f) => f.slug))
 
 const models = {}
 const unmatched = []
 for (const [name, record] of merged) {
   const key = normalize(name)
-  const slug = MANUAL_MAP[key] ?? exact.get(key) ?? bySignature.get(signature(name))
+  const candidate = exact.get(key) ?? bySignature.get(signature(name)) ?? MANUAL_MAP[key]
+  const slug = candidate && knownSlugs.has(candidate) ? candidate : null
   if (!slug) {
     unmatched.push(name)
     continue
