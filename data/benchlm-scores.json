@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-18",
   "source": "https://benchlm.ai/api/data/leaderboard?category=coding&limit=200",
   "models": {
     "claude-fable-5": {
@@ -8,7 +8,7 @@
       "supported": true
     },
     "claude-fable-5.1": {
-      "score": 81,
+      "score": 81.1,
       "benchName": "Claude Fable 5.1",
       "supported": true
     },
@@ -43,7 +43,7 @@
       "supported": true
     },
     "claude-opus-5.5": {
-      "score": 87.5,
+      "score": 87.6,
       "benchName": "Claude Opus 5.5",
       "supported": true
     },
@@ -63,7 +63,7 @@
       "supported": true
     },
     "deepseek-v4-pro": {
-      "score": 57.8,
+      "score": 57.6,
       "benchName": "DeepSeek V4 Pro",
       "supported": true
     },
@@ -72,8 +72,13 @@
       "benchName": "DeepSeek V4.1 Flash 1017",
       "supported": true
     },
+    "deepseek-v4.1-flash-1214": {
+      "score": 85.9,
+      "benchName": "DeepSeek V4.1 Flash 1214",
+      "supported": false
+    },
     "ergo-1.0": {
-      "score": 78.8,
+      "score": 78.9,
       "benchName": "Amazon Ergo",
       "supported": true
     },
@@ -108,7 +113,7 @@
       "supported": true
     },
     "gemini-4-hydrogen": {
-      "score": 77.8,
+      "score": 77.9,
       "benchName": "Gemini 4 Hydrogen",
       "supported": true
     },
@@ -123,12 +128,12 @@
       "supported": true
     },
     "glm-5.3": {
-      "score": 63,
+      "score": 63.1,
       "benchName": "GLM-5.3",
       "supported": true
     },
     "glm-5.3-flash": {
-      "score": 61.3,
+      "score": 61.4,
       "benchName": "GLM-5.3-Flash",
       "supported": true
     },
@@ -178,7 +183,7 @@
       "supported": true
     },
     "gpt-6.1-sol": {
-      "score": 80.8,
+      "score": 80.9,
       "benchName": "GPT-6.1 Sol",
       "supported": true
     },
@@ -198,7 +203,7 @@
       "supported": true
     },
     "gpt-6.3-astra": {
-      "score": 96.2,
+      "score": 96.1,
       "benchName": "GPT-6.3 Astra",
       "supported": true
     },
@@ -233,7 +238,7 @@
       "supported": true
     },
     "nemotron-3-ultra": {
-      "score": 46.9,
+      "score": 47,
       "benchName": "Nemotron 3 Ultra",
       "supported": false
     }
@@ -333,6 +338,7 @@
     "Mistral Large 4",
     "Mistral Medium 3",
     "Mistral Medium 3.5 128B",
+    "Muse Ember 1.1",
     "Muse Glimmer 30B",
     "Muse Spark",
     "Muse Spark 1.1",
