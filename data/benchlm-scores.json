@@ -1,44 +1,44 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-26",
   "source": "https://benchlm.ai/api/data/leaderboard?category=coding&limit=200",
   "models": {
     "claude-fable-5": {
-      "score": 77.9,
+      "score": 77.4,
       "benchName": "Claude Fable 5",
       "supported": true
     },
     "claude-fable-5.1": {
-      "score": 81.1,
+      "score": 80.7,
       "benchName": "Claude Fable 5.1",
       "supported": true
     },
     "claude-fable-5.2": {
-      "score": 92.4,
+      "score": 92.1,
       "benchName": "Claude Fable 5.2",
       "supported": true
     },
     "claude-haiku-5.5": {
-      "score": 66.9,
+      "score": 66.7,
       "benchName": "Claude Haiku 5.5",
       "supported": true
     },
     "claude-opus-4.6": {
-      "score": 59.9,
+      "score": 59.3,
       "benchName": "Claude Opus 4.6",
       "supported": true
     },
     "claude-opus-4.7": {
-      "score": 64.9,
+      "score": 65.1,
       "benchName": "Claude Opus 4.7",
       "supported": true
     },
     "claude-opus-4.8": {
-      "score": 69,
+      "score": 68.9,
       "benchName": "Claude Opus 4.8",
       "supported": true
     },
     "claude-opus-5": {
-      "score": 76.4,
+      "score": 76.1,
       "benchName": "Claude Opus 5",
       "supported": true
     },
@@ -48,7 +48,7 @@
       "supported": true
     },
     "claude-sonnet-4.6": {
-      "score": 52.2,
+      "score": 51.9,
       "benchName": "Claude Sonnet 4.6",
       "supported": true
     },
@@ -58,68 +58,73 @@
       "supported": true
     },
     "claude-sonnet-5.5": {
-      "score": 86,
+      "score": 85.9,
       "benchName": "Claude Sonnet 5.5",
       "supported": true
     },
     "deepseek-v4-pro": {
-      "score": 57.6,
+      "score": 57.8,
       "benchName": "DeepSeek V4 Pro",
       "supported": true
     },
     "deepseek-v4.1-flash-1017": {
-      "score": 78.7,
+      "score": 78.4,
       "benchName": "DeepSeek V4.1 Flash 1017",
       "supported": true
     },
     "deepseek-v4.1-flash-1214": {
-      "score": 85.9,
+      "score": 85.8,
       "benchName": "DeepSeek V4.1 Flash 1214",
       "supported": false
     },
     "ergo-1.0": {
-      "score": 78.9,
+      "score": 78.7,
       "benchName": "Amazon Ergo",
       "supported": true
     },
     "gemini-3.5-flash": {
-      "score": 55.3,
+      "score": 55.4,
       "benchName": "Gemini 3.5 Flash",
       "supported": true
     },
     "gemini-3.6-flash": {
-      "score": 58,
+      "score": 57.9,
       "benchName": "Gemini 3.6 Flash",
       "supported": true
     },
     "gemini-3.7-flash": {
-      "score": 65,
+      "score": 64.8,
       "benchName": "Gemini 3.7 Flash",
       "supported": true
     },
     "gemini-3.8-flash": {
-      "score": 65.2,
+      "score": 65,
       "benchName": "Gemini 3.8 Flash",
       "supported": true
     },
     "gemini-4-argon": {
-      "score": 79.4,
+      "score": 79.1,
       "benchName": "Gemini 4 Argon",
       "supported": true
     },
     "gemini-4-carbon": {
-      "score": 91.8,
+      "score": 92.1,
       "benchName": "Gemini 4 Carbon",
       "supported": true
     },
     "gemini-4-hydrogen": {
-      "score": 77.9,
+      "score": 76.3,
       "benchName": "Gemini 4 Hydrogen",
       "supported": true
     },
     "gemini-4-neon": {
-      "score": 92.4,
+      "score": 92.6,
       "benchName": "Gemini 4 Neon",
+      "supported": true
+    },
+    "gemini-helium": {
+      "score": 82.5,
+      "benchName": "Gemini Helium",
       "supported": true
     },
     "glm-5.2": {
@@ -128,112 +133,117 @@
       "supported": true
     },
     "glm-5.3": {
-      "score": 63.1,
+      "score": 62.8,
       "benchName": "GLM-5.3",
       "supported": true
     },
     "glm-5.3-flash": {
-      "score": 61.4,
+      "score": 61.1,
       "benchName": "GLM-5.3-Flash",
       "supported": true
     },
+    "glm-5.4": {
+      "score": 67.7,
+      "benchName": "GLM-5.4",
+      "supported": true
+    },
     "gpt-5.4": {
-      "score": 60.9,
+      "score": 60.4,
       "benchName": "GPT-5.4",
       "supported": true
     },
     "gpt-5.4-mini": {
-      "score": 51.1,
+      "score": 51.2,
       "benchName": "GPT-5.4 mini",
       "supported": true
     },
     "gpt-5.5": {
-      "score": 65.1,
+      "score": 64.8,
       "benchName": "GPT-5.5",
       "supported": true
     },
     "gpt-5.6-luna": {
-      "score": 62.2,
+      "score": 61.9,
       "benchName": "GPT-5.6 Luna",
       "supported": true
     },
     "gpt-5.6-sol": {
-      "score": 74.9,
+      "score": 74.5,
       "benchName": "GPT-5.6 Sol",
       "supported": true
     },
     "gpt-5.6-terra": {
-      "score": 70.2,
+      "score": 69.9,
       "benchName": "GPT-5.6 Terra",
       "supported": true
     },
     "gpt-6-astra": {
-      "score": 82.5,
+      "score": 82.2,
       "benchName": "GPT-6 Astra",
       "supported": true
     },
     "gpt-6-luna": {
-      "score": 62.5,
+      "score": 62.2,
       "benchName": "GPT-6 Luna",
       "supported": true
     },
     "gpt-6-sol": {
-      "score": 75.2,
+      "score": 74.8,
       "benchName": "GPT-6 Sol",
       "supported": true
     },
     "gpt-6.1-sol": {
-      "score": 80.9,
+      "score": 80.6,
       "benchName": "GPT-6.1 Sol",
       "supported": true
     },
     "gpt-6.1-terra": {
-      "score": 80.6,
+      "score": 80.4,
       "benchName": "GPT-6.1 Terra",
       "supported": true
     },
     "gpt-6.2-astra": {
-      "score": 90.3,
+      "score": 88.9,
       "benchName": "GPT-6.2 Astra",
       "supported": true
     },
     "gpt-6.2-sol": {
-      "score": 82.5,
+      "score": 81.6,
       "benchName": "GPT-6.2 Sol",
       "supported": true
     },
     "gpt-6.3-astra": {
-      "score": 96.1,
+      "score": 96.3,
       "benchName": "GPT-6.3 Astra",
       "supported": true
     },
     "grok-4.6": {
-      "score": 67.6,
+      "score": 67.3,
       "benchName": "Grok 4.6",
       "supported": true
     },
     "kimi-k2.6": {
-      "score": 52.9,
+      "score": 53.1,
       "benchName": "Kimi K2.6",
       "supported": true
     },
     "kimi-k2.7": {
-      "score": 48.6,
+      "score": 49,
       "benchName": "Kimi K2.7 Code",
       "supported": true
     },
     "kimi-k3": {
-      "score": 64.8,
+      "score": 64.6,
       "benchName": "Kimi K3",
       "supported": true
     },
     "kimi-k3.1-pro": {
-      "score": 74.7,
+      "score": 74.4,
       "benchName": "Kimi K3.1 Pro",
       "supported": true
     },
     "muse-wonder": {
-      "score": 73.9,
+      "score": 73.7,
       "benchName": "Muse Wonder",
       "supported": true
     },
@@ -268,7 +278,6 @@
     "GLM-4.7-Flash",
     "GLM-5",
     "GLM-5.1",
-    "GLM-5.4",
     "GPT-4 Turbo",
     "GPT-4.1",
     "GPT-4.1 mini",
@@ -354,6 +363,7 @@
     "Ornith-1.5-9B",
     "Qwen 3.6 Max (preview)",
     "Qwen3 235B 2507",
+    "Qwen3-Coder-Next",
     "Qwen3.5 397B",
     "Qwen3.5-122B-A10B",
     "Qwen3.5-27B",
